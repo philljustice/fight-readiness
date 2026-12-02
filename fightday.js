@@ -25,7 +25,7 @@ const FightDay = (() => {
      ${it.map((x, i) => `<div class="row fd-edit" style="margin:6px 0"><input type="checkbox" data-fdcl="${i}" ${x.done ? 'checked' : ''} aria-label="Done"><input data-fdlabel="${i}" maxlength="60" value="${e(x.label)}" style="flex:1"><button type="button" class="btn alt" data-fddel="${i}" style="width:auto;margin:0">✕</button></div>`).join('')}
      <button type="button" class="btn alt" data-fdadd="1">➕ Add an item</button><button type="button" class="btn" data-fdsave="1">💾 Save checklist</button><p class="muted" id="fdSaved" role="status">Ticks save as soon as you tap them.</p></div>`; }
   function readLabels(f) { const p = prep(f, true); document.querySelectorAll('[data-fdlabel]').forEach(inp => { const i = +inp.dataset.fdlabel; if (p.items[i]) p.items[i].label = inp.value.trim(); }); return p; }
-  // ---- Fight-day check-in (injury, pain, illness): any yes needs a detailed note ----
+  // ---- Post-fight check-in (injury, concussion, pain, illness): any yes needs a detailed note ----
   const entryFor = d => S.entries.find(x => x.date === d);
   function checkinHtml(d = today()) { const c = (entryFor(d) || {}).fightCheck || {}, missing = Insights.fightCheckMissing({ fightCheck:c });
     const rows = Insights.FD_Q.map(([k, q]) => `<div class="fd-q"><p style="margin:10px 0 6px"><b>${q}</b></p><div class="ynx" data-fdq="${k}"><button type="button" class="n ${c[k] === false ? 'on' : ''}" data-val="0">No</button><button type="button" class="y ${c[k] === true ? 'on' : ''}" data-val="1">Yes</button></div>
@@ -36,7 +36,7 @@ const FightDay = (() => {
      <p class="muted" id="fdCheckStatus" style="margin:8px 0 0">${missing ? 'Still to answer.' : '✓ Check-in done.'}</p></div>`; }
   const checkinCard = (d = today()) => `<div class="card fd-checkin">${checkinHtml(d)}</div>`;
   function writeCheck(d, patch) { let x = entryFor(d); if (!x) { x = blankOr(null, d); }
-    x.fightCheck = Object.assign({}, x.fightCheck || {}, patch); if (isFightDay(d)) x.fightDay = true; upsert([x]);
+    x.fightCheck = Object.assign({}, x.fightCheck || {}, patch); x.fightCheck.v = 2; if (isFightDay(d)) x.fightDay = true; upsert([x]);
     if (typeof V !== 'undefined' && V._e && V._e.date === d) V._e.fightCheck = x.fightCheck;
     return x; }
   function afterWrite(x, rerender) {
@@ -85,7 +85,7 @@ const FightDay = (() => {
     document.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.fdnote) { const d = (t.closest('[data-fdbox]') || {}).dataset?.fdbox || today(); afterWrite(writeCheck(d, { [t.dataset.fdnote + 'Note']: t.value }), false); } }); }
   // Coach-facing lines for the most recent fight-day check-in in the last 14 days.
   function checkLines() { const t = dn(today()), x = S.entries.filter(y => y.fightCheck && t - dn(y.date) <= 14 && t >= dn(y.date)).sort((p, q) => p.date < q.date ? 1 : -1)[0]; if (!x) return [];
-    const c = x.fightCheck; return Insights.FD_Q.map(([k, q]) => q.replace('?', '') + ': ' + (c[k] === true ? 'YES — ' + String(c[k + 'Note'] || '').trim() : c[k] === false ? 'no' : 'not answered')).map(l => 'Post-fight check-in (' + x.date + ') · ' + l); }
+    const c = x.fightCheck; return Insights.FD_Q.filter(([k]) => k !== 'concussion' || typeof c[k] === 'boolean').map(([k, q]) => q.replace('?', '') + ': ' + (c[k] === true ? 'YES — ' + String(c[k + 'Note'] || '').trim() : c[k] === false ? 'no' : 'not answered')).map(l => 'Post-fight check-in (' + x.date + ') · ' + l); }
   const checkReportCard = () => { const L = checkLines(); return L.length ? `<div class="card" id="fdCheckReport"><h3>🩺 Fight-day check-in</h3>${L.map(l => `<p>${e(l.replace(/^Fight-day check-in /, ''))}</p>`).join('')}</div>` : ''; };
   return { checkLines, checkReportCard, DEFAULT_ITEMS, fightDate, isFightDay, daysOut, items, allDone, showChecklist, checklistCard, setupCard, checkinHtml, checkinCard, hero, logBanner, schedBox, maybeFanfare, install };
 })();

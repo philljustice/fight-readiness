@@ -1,5 +1,6 @@
 /* After fight day: ask the injury/pain/illness check-in on the first open (next day or later).
-   A yes starts a recovery hold; training stays paused until the fighter ticks "cleared to train again".
+   A yes on injury, concussion or pain starts a recovery hold; illness is recorded but does not pause training.
+   Training stays paused until the fighter ticks "cleared to train again".
    Stores answers on the fight-date entry as entry.fightCheck (same shape as M1). */
 const PostFight = (() => {
   const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -28,7 +29,8 @@ const PostFight = (() => {
     const x = entryFor(fightDate);
     if (!x || Insights.fightCheckMissing(x)) return;
     const c = x.fightCheck || {};
-    const yes = Insights.FD_Q.filter(([k]) => c[k] === true).map(([k, q]) => q.replace('?', '') + (String(c[k + 'Note'] || '').trim() ? ' — ' + String(c[k + 'Note']).trim() : ''));
+    const holdKeys = Insights.FD_HOLD || ['injury','concussion','pain'];
+    const yes = Insights.FD_Q.filter(([k]) => holdKeys.includes(k) && c[k] === true).map(([k, q]) => q.replace('?', '') + (String(c[k + 'Note'] || '').trim() ? ' — ' + String(c[k + 'Note']).trim() : ''));
     const source = sourceOf(fightDate);
     const open = (S.recovery.holds || []).filter(h => h.source === source && !Recovery.isCleared(h));
     if (yes.length && !open.length) {
@@ -52,15 +54,15 @@ const PostFight = (() => {
     if (!holds.length) return '';
     const other = ((S.recovery && S.recovery.holds) || []).some(h => !Recovery.isPostFightHold(h) && !Recovery.isCleared(h, d));
     return `<div class="card fd-checkin" id="pfHoldCard"><h3 style="margin:0">🩺 Training paused</h3>
-     <p style="margin:6px 0 10px">You reported an injury from the fight. Training stays paused until you tick that you are cleared to train again.</p>
+     <p style="margin:6px 0 10px">You reported an injury, concussion or pain from the fight. Training stays paused until you tick that you are cleared to train again.</p>
      <label class="chkrow" id="pfClearRow"><input type="checkbox" id="pfCleared" data-pfclear="1"> I am cleared to train again</label>
      <p class="muted" style="margin:8px 0 0">${other ? 'A clinician or commission care note is also on file. Ticking this box only lifts the post-fight pause; it does not replace professional clearance.' : 'This does not replace medical advice. Talk with your coach and a qualified professional if you need to.'}</p></div>`;
   }
   function checkinCard(f) {
     const html = FightDay.checkinHtml(f)
       .replace('<h3 style="margin:0">🩺 Fight-day check-in</h3>', '<h3 style="margin:0">🩺 After the fight</h3>')
-      .replace('Any yes needs a short description.', 'First open after fight day (' + e(f) + '). Any yes needs a short description. If you were injured in the fight, training pauses until you tick that you are cleared to train again.')
-      .replace("Tell your coach and the event doctor before you compete. This app can't clear you to fight.", 'Tell your coach. If you were hurt in the fight, training pauses until you tick that you are cleared to train again.');
+      .replace('Any yes needs a short description.', 'First open after fight day (' + e(f) + '). Any yes needs a short description. A yes on injury, concussion or pain pauses training until you tick that you are cleared to train again. Feeling ill is recorded but does not pause training.')
+      .replace("Tell your coach and the event doctor before you compete. This app can't clear you to fight.", 'Tell your coach. A yes on injury, concussion or pain pauses training until you tick that you are cleared to train again.');
     return `<div class="card fd-checkin" id="pfCheckCard">${html}</div>`;
   }
   function card(d = today()) {

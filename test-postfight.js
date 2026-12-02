@@ -22,6 +22,8 @@ a.run("show('dash')");
 assert.ok(a.doc.querySelector('#pfCheckCard')&&a.doc.querySelector('#fdCheck'),'check-in on first open after fight day');
 assert.ok(a.doc.querySelector('#pfCheckCard').textContent.includes('After the fight'));
 assert.ok(a.doc.querySelector('#pfCheckCard').textContent.includes('2026-11-05'));
+assert.deepEqual([...a.doc.querySelectorAll('#pfCheckCard [data-fdq]')].map(x=>x.dataset.fdq),['injury','concussion','pain','ill'],'four questions in order');
+assert.ok(a.doc.querySelector('#pfCheckCard').textContent.includes('Concussion?'));
 assert.equal(a.run("PostFight.due()"),'2026-11-05');
 a.run("show('log')");
 assert.ok(a.doc.querySelector('#pfCheckCard'),'check-in also on the Log page');
@@ -45,8 +47,9 @@ a.run("show('dash')");
 a.run("document.querySelector('[data-fdq=\"injury\"] [data-val=\"1\"]').click()");
 assert.ok(a.doc.querySelector('#fdn_injury'),'yes opens a detailed report field');
 assert.equal(a.run("S.entries.find(x=>x.date==='2026-11-05').fightCheck.injury"),true);
-a.run("Object.assign(S.entries.find(x=>x.date==='2026-11-05').fightCheck,{injuryNote:'Left knee sore from the fight',pain:false,ill:false}); PostFight.syncHold('2026-11-05'); show('dash')");
+a.run("Object.assign(S.entries.find(x=>x.date==='2026-11-05').fightCheck,{injuryNote:'Left knee sore from the fight',concussion:false,pain:false,ill:false}); PostFight.syncHold('2026-11-05'); show('dash')");
 assert.equal(a.run("Recovery.restricted(S.recovery,today())"),true,'injury yes starts a hold');
+assert.ok(a.doc.querySelector('#pfHoldCard').textContent.includes('injury, concussion or pain'));
 assert.ok(a.run("S.recovery.holds.some(h=>Recovery.isPostFightHold(h)&&!Recovery.isCleared(h))"));
 assert.ok(a.doc.querySelector('#pfHoldCard'),'clearance tick box is shown');
 assert.ok(a.doc.querySelector('#pfCleared'));
@@ -59,6 +62,7 @@ assert.ok(a.doc.body.textContent.includes('Cleared to train')||a.doc.querySelect
 a=boot(base('2026-11-05'));
 a.run("show('dash')");
 a.run("document.querySelector('[data-fdq=\"injury\"] [data-val=\"0\"]').click()");
+a.run("document.querySelector('[data-fdq=\"concussion\"] [data-val=\"0\"]').click()");
 a.run("document.querySelector('[data-fdq=\"pain\"] [data-val=\"0\"]').click()");
 a.run("document.querySelector('[data-fdq=\"ill\"] [data-val=\"0\"]').click()");
 assert.equal(a.run("Insights.fightCheckMissing(S.entries.find(x=>x.date==='2026-11-05'))"),false);
@@ -74,7 +78,7 @@ assert.equal(a.run("PostFight.due()"),'','cancelled bout is not asked');
 // 5. Athlete tick does not clear a clinician/commission hold.
 a=boot(base('2026-11-05'));
 a.run("show('dash')");
-a.run("Object.assign((S.entries.find(x=>x.date==='2026-11-05')||(upsert([Object.assign(blankOr(null,'2026-11-05'),{fightCheck:{}})]),S.entries.find(x=>x.date==='2026-11-05'))).fightCheck,{injury:true,injuryNote:'Ribs',pain:false,ill:false}); PostFight.syncHold('2026-11-05'); Recovery.addHold(S.recovery,today(),'Head impact concern','athlete review'); show('dash')");
+a.run("Object.assign((S.entries.find(x=>x.date==='2026-11-05')||(upsert([Object.assign(blankOr(null,'2026-11-05'),{fightCheck:{}})]),S.entries.find(x=>x.date==='2026-11-05'))).fightCheck,{injury:true,injuryNote:'Ribs',concussion:false,pain:false,ill:false,v:2}); PostFight.syncHold('2026-11-05'); Recovery.addHold(S.recovery,today(),'Head impact concern','athlete review'); show('dash')");
 assert.equal(a.run("Recovery.restricted(S.recovery,today())"),true);
 a.run("PostFight.clear()");
 assert.equal(a.run("Recovery.restricted(S.recovery,today())"),true,'clinician-style hold remains');
@@ -94,10 +98,40 @@ assert.ok(report.includes('Left knee'),'answers reach the camp coach report');
 a.run("show('help')");
 assert.ok(a.doc.body.textContent.includes('injury question is not asked on fight day'));
 assert.ok(a.doc.body.textContent.includes('I am cleared to train again'));
+assert.ok(a.doc.body.textContent.includes('concussion'));
+assert.ok(a.doc.body.textContent.includes('does not pause training'));
+
+// 6b. Illness yes alone is recorded but does not pause training; concussion yes does, and the hold card wording covers it.
+a=boot(base('2026-11-05'));
+a.run("show('dash')");
+a.run("document.querySelector('[data-fdq=\"injury\"] [data-val=\"0\"]').click()");
+a.run("document.querySelector('[data-fdq=\"concussion\"] [data-val=\"0\"]').click()");
+a.run("document.querySelector('[data-fdq=\"pain\"] [data-val=\"0\"]').click()");
+a.run("document.querySelector('[data-fdq=\"ill\"] [data-val=\"1\"]').click()");
+assert.ok(a.doc.querySelector('#fdn_ill'),'illness yes needs a description');
+a.run("S.entries.find(x=>x.date==='2026-11-05').fightCheck.illNote='Stomach bug after the fight'; PostFight.syncHold('2026-11-05'); show('dash')");
+assert.equal(a.run("Insights.fightCheckMissing(S.entries.find(x=>x.date==='2026-11-05'))"),false);
+assert.equal(a.run("Recovery.restricted(S.recovery,today())"),false,'illness alone does not start a hold');
+assert.ok(!a.doc.querySelector('#pfHoldCard'));
+assert.ok(a.run("FightDay.checkLines().some(l=>/Feeling ill: YES — Stomach bug/.test(l))"),'illness reaches the coach lines');
+const illReport=a.run("CoachReport.html(coachReportData())");
+assert.ok(illReport.includes('Feeling ill')&&illReport.includes('Stomach bug'),'illness is in the camp coach report');
+
+a=boot(base('2026-11-05'));
+a.run("show('dash')");
+a.run("document.querySelector('[data-fdq=\"concussion\"] [data-val=\"1\"]').click()");
+a.run("Object.assign(S.entries.find(x=>x.date==='2026-11-05').fightCheck,{concussionNote:'Head hit in round two',injury:false,pain:false,ill:false}); PostFight.syncHold('2026-11-05'); show('dash')");
+assert.equal(a.run("Recovery.restricted(S.recovery,today())"),true,'concussion yes starts a hold');
+assert.ok(a.doc.querySelector('#pfHoldCard').textContent.includes('You reported an injury, concussion or pain from the fight'));
+assert.ok(a.run("FightDay.checkLines().some(l=>/Concussion: YES — Head hit/.test(l))"));
+
+a=boot(base('2026-11-05'));
+a.run("Object.assign((S.entries.find(x=>x.date==='2026-11-05')||(upsert([blankOr(null,'2026-11-05')]),S.entries.find(x=>x.date==='2026-11-05'))),{fightCheck:{injury:false,concussion:false,pain:true,painNote:'Rib sore from a body shot',ill:false,v:2}}); PostFight.syncHold('2026-11-05');");
+assert.equal(a.run("Recovery.restricted(S.recovery,today())"),true,'pain yes starts a hold');
 
 // 7. Old saved data without fightCheck still loads.
 a=boot({...base('2026-12-20'),fightPrep:undefined});
 a.run("show('dash');show('log');show('setup');show('report');show('help')");
 assert.equal(a.run("APP_VERSION"),'fr-v62');
 
-console.log('Post-fight injury check-in, hold, clearance, coach report and help text pass');
+console.log('Post-fight check-in with concussion, hold rules, clearance, coach report and help text pass');
