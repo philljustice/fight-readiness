@@ -1,6 +1,6 @@
 // M1 (fr-v61): fight day, fight checklist/check-in, Setup boxes, won/lost, shorter log list, Maintenance baseline + yes/no training, fight-week plan.
 const assert=require('assert'),vm=require('vm'),fs=require('fs'),{parseHTML}=require('linkedom');
-const FILES=['recovery.js','scoring.js','reminders.js','profile.js','insights.js','weightplan.js','early.js','cheat.js','weekly.js','report.js','coachreport.js','push.js','tutorial.js','recovery-ui.js','fightday.js','fightweek.js','photo.js','setuphub.js','maint.js','app.js'];
+const FILES=['recovery.js','scoring.js','reminders.js','profile.js','insights.js','weightplan.js','early.js','cheat.js','weekly.js','report.js','coachreport.js','push.js','tutorial.js','recovery-ui.js','fightday.js','postfight.js','fightweek.js','photo.js','setuphub.js','maint.js','app.js'];
 function boot(seed,now='2026-11-05T12:00:00-05:00'){
  const {window}=parseHTML(fs.readFileSync('index.html','utf8'));
  const UnitDate=class extends Date{constructor(...a){super(...(a.length?a:[now]));}static now(){return Date.parse(now);}};
@@ -27,23 +27,20 @@ assert.ok(!/0 days to fight/.test(txt),'no "0 days to fight"');
 assert.ok(!a.doc.querySelector('#todayTrain'),'no today\'s training on fight day');
 assert.ok(!/Logging streak/.test(txt)&&!/streak/i.test(txt),'no streak mentions on fight day');
 assert.ok(!/momentum/i.test(txt),'no momentum on fight day');
-assert.ok(a.doc.querySelector('#fdCheck'),'fight-day check-in on Score');
+assert.ok(!a.doc.querySelector('#fdCheck'),'injury check-in is not asked on fight day');
+assert.ok(!a.doc.querySelector('#pfCheckCard'),'post-fight card stays off until after fight day');
 assert.ok(a.doc.querySelector('#fightChecklist'),'checklist on fight day while incomplete');
 assert.ok(a.doc.querySelector('#view').textContent.includes('Categories'),'rest of score summary stays');
-// check-in: yes needs details
-a.run("document.querySelector('[data-fdq=\"injury\"] [data-val=\"1\"]').click()");
-let e=JSON.parse(a.run("JSON.stringify(S.entries.find(x=>x.date==='2026-11-05'))"));
-assert.equal(e.fightCheck.injury,true); assert.equal(e.fightDay,true); assert.deepEqual(e.sessions,[]);
-assert.ok(a.doc.querySelector('#fdn_injury'),'yes opens a detailed report field');
-assert.ok(a.run("Insights.missing(S.entries.find(x=>x.date==='2026-11-05')).some(m=>m.startsWith('fight-day'))"));
-a.run("Object.assign(S.entries.find(x=>x.date==='2026-11-05').fightCheck,{injuryNote:'Left knee sore since Tuesday',pain:false,ill:false})");
-// only wellness + hydration (+ check-in) required on fight day
+// only wellness + hydration required on fight day (injury check-in moves to the next login)
+let e=JSON.parse(a.run("JSON.stringify(S.entries.find(x=>x.date==='2026-11-05')||{fightDay:true,date:'2026-11-05'})"));
+a.run("let x=S.entries.find(x=>x.date==='2026-11-05'); if(!x){x=blankOr(null,'2026-11-05');x.fightDay=true;upsert([x]);}");
+assert.equal(a.run("S.entries.find(x=>x.date==='2026-11-05').fightDay"),true);
+assert.deepEqual(JSON.parse(a.run("JSON.stringify(S.entries.find(x=>x.date==='2026-11-05').sessions)")),[]);
 a.run("Object.assign(S.entries.find(x=>x.date==='2026-11-05'),{energy:4,soreness:3,stress:3,mood:5,sleepq:4,motivation:5,appetite:4})");
 assert.deepEqual(JSON.parse(a.run("JSON.stringify(Insights.missing(S.entries.find(x=>x.date==='2026-11-05')))")),['hydration (first pee colour)']);
 a.run("S.entries.find(x=>x.date==='2026-11-05').hydration=2");
-assert.ok(a.run("Insights.isComplete(S.entries.find(x=>x.date==='2026-11-05'))"),'no sleep, food, training, screen or family needed');
+assert.ok(a.run("Insights.isComplete(S.entries.find(x=>x.date==='2026-11-05'))"),'no sleep, food, training, screen, family or injury check-in needed');
 assert.ok(a.run("Insights.sections(S.entries.find(x=>x.date==='2026-11-05')).evening"));
-assert.ok(a.run("FightDay.checkLines().some(l=>l.includes('YES — Left knee'))"),'check-in reaches the coach report');
 // log on fight day
 a.run("show('log')"); assert.ok(a.doc.querySelector('#fdLogBanner'));
 a.run("openSection('training')"); assert.ok(a.doc.querySelector('#schedToday').textContent.includes('Fight day'));

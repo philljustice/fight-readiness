@@ -22,7 +22,14 @@
   delete r.previewDate; // production never trusts fixture clocks from a restored file
   S.recovery=r;S.schemaVersion=3;return S;
  }
- function isCleared(h,today){return h.cleared===true&&['Clinician','Commission'].includes(h.clearance?.authority)&&dateOK(h.clearance?.date)&&(!today||h.clearance.date<=today)&&!!String(h.clearance?.note||'').trim();}
+ function isPostFightHold(h){return !!(h&&(h.kind==='postFight'||(typeof h.source==='string'&&h.source.indexOf('post-fight:')===0)));}
+ function isCleared(h,today){
+  if(h.cleared===true&&isPostFightHold(h)&&h.clearance?.authority==='Athlete'&&dateOK(h.clearance?.date)&&(!today||h.clearance.date<=today)&&!!String(h.clearance?.note||'').trim())return true;
+  return h.cleared===true&&['Clinician','Commission'].includes(h.clearance?.authority)&&dateOK(h.clearance?.date)&&(!today||h.clearance.date<=today)&&!!String(h.clearance?.note||'').trim();
+ }
+ function clearPostFightHolds(r,today){
+  (r.holds||[]).filter(h=>isPostFightHold(h)&&!isCleared(h,today)).forEach(h=>{h.cleared=true;h.clearance={date:today,authority:'Athlete',note:'Cleared to train again'};});
+ }
  function restricted(r,today){return (r.holds||[]).some(h=>(!h.date||h.date<=today)&&(!isCleared(h) || h.clearance.date>today));}
  function addHold(r,today,reason,source){const h={id:'hold-'+Date.now()+'-'+r.holds.length,date:today,reason,source,cleared:false};r.holds.push(h);return h;}
  function clearHolds(r,today,{authority,note,confirmed}){
@@ -242,5 +249,5 @@
   return (S.entries||[]).filter(e=>e.date>=week&&e.date<=today&&+e.weight>0).length;
  }
 
- const api={RESULTS,dateOK,addDays,migrate,sync,entryMode,scoredEntry,neverInCamp,historyLabel,campEntries,maintenanceReport,pushMetadata,weighInsPerWeek,weighDays,reminderAllowed,isCleared,restricted,addHold,clearHolds,schedule,cancel,extend,phase,reviewBlocks,reviewHtml,daysAfterFight,summary,questions,choices,CARE,PREFER,daily,day1Welcome,applyReviewShape,requestEarlyMaint,clearEarlyMaint,weekMonday,outlineSaved,latestReviewGoals,maybeCopyReviewGoals,goalRatingsFor,goalRatingsReady,weeklyTrainingLog,weighInsThisWeek};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Recovery=api;
+ const api={RESULTS,dateOK,addDays,migrate,sync,entryMode,scoredEntry,neverInCamp,historyLabel,campEntries,maintenanceReport,pushMetadata,weighInsPerWeek,weighDays,reminderAllowed,isCleared,isPostFightHold,clearPostFightHolds,restricted,addHold,clearHolds,schedule,cancel,extend,phase,reviewBlocks,reviewHtml,daysAfterFight,summary,questions,choices,CARE,PREFER,daily,day1Welcome,applyReviewShape,requestEarlyMaint,clearEarlyMaint,weekMonday,outlineSaved,latestReviewGoals,maybeCopyReviewGoals,goalRatingsFor,goalRatingsReady,weeklyTrainingLog,weighInsThisWeek};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Recovery=api;
 })(typeof window==='undefined'?globalThis:window);

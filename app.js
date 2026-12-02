@@ -1,4 +1,4 @@
-const APP_VERSION='fr-v61';
+const APP_VERSION='fr-v62';
 'use strict';
 const KEY = 'fightReady.v1';
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
@@ -188,7 +188,8 @@ function coachReportData() { const d = reportData(), r = res(), p = S.profile ||
     breakdown: typeof d.breakdown === 'string' ? d.breakdown : '',
     countdown: cd ? cd.text.charAt(0).toUpperCase() + cd.text.slice(1) : (mode === 'maintenance' ? 'No fight booked • Maintenance' : mode === 'recovery' ? 'Recovery after the fight' : null),
     daysLogged: d.head[0][1], weightVsTarget: d.head[2][1], flags: d.flags.filter(f => f !== load), loadAlert: load || null,
-    photo: FighterPhoto.src(), nutritionTitle: 'Nutrition', nutrition: d.nutrition.text, missed: d.review.missed, focus: d.review.focus }); }
+    photo: FighterPhoto.src(), nutritionTitle: 'Nutrition', nutrition: d.nutrition.text, missed: d.review.missed, focus: d.review.focus,
+    fightCheck: (typeof FightDay !== 'undefined' && FightDay.checkLines()) || [] }); }
 function coachReportPanel() { try { return `<div class="cr-paper">${CoachReport.html(coachReportData(), { logo: 'brand/cr/mark.png' })}</div>`; } catch (e) { console.warn('coach report', e); return ''; } }
 async function sendWeekly() { const P = weeklyParts();
   try { const d = coachReportData(), file = new File([CoachReport.html(d, { standalone:true, logo:'https://philljustice.github.io/fight-readiness/brand/cr/mark.png' })], CoachReport.fileName(P.name, P.wk), { type:'text/html' });
@@ -370,7 +371,7 @@ const V = {
   const maintWeighNag = inMaint && weighTarget>0 && weekWeighs < weighTarget;
   const dueNow = camp ? Reminders.due(S.entries.find(e=>e.date===today()), new Date(), S.reminders.morning, S.reminders.evening) : [];
   const fday = camp && FightDay.isFightDay(); // M1 fight-day score page: own card, no streak/momentum/today's training
-  const top = (fday ? FightDay.hero(r) : scoreHero(r)) + ((o && o.afterHero) || '') + (camp ? FightDay.checklistCard() : '') + (fday ? FightDay.checkinCard() : todayTrainCard()) + (camp?fwTodayCard():'') + minorHydCard();
+  const top = (fday ? FightDay.hero(r) : scoreHero(r)) + ((o && o.afterHero) || '') + (typeof PostFight!=='undefined'?PostFight.card():'') + (camp ? FightDay.checklistCard() : '') + (fday ? '' : todayTrainCard()) + (camp?fwTodayCard():'') + minorHydCard();
   const rs = V._restored; V._restored = null;
   return `${rs?`<div class="card hint" id="restoredNote">✅ Restored <b>${esc(rs.name)}</b> with ${rs.days} logged day${rs.days===1?'':'s'}. 🔔 Notifications aren't restored: turn them on again in <a href="#" data-goto="setup">Setup</a>.</div>`:''}${top}${camp&&!fday?otCard():''}${camp?day1Banner(false):''}${dueNow.map(k=>`<div class="card hint">⏰ ${k==='morning'?'Morning check-in not done: '+esc(Insights.morningMissing(S.entries.find(e=>e.date===today())).map(x=>x.replace(/^[^:]*: /,'')).join('; ')||'sleep, hydration, how you feel')+([1,4].includes(new Date().getDay())?' + weigh-in before eating':''):'Evening log not done: nutrition, each training session (effort + minutes), screen hours, family/friends'}. <a href="#" data-goto="log" style="color:#ffb74d">Log now →</a></div>`).join('')}${camp?weeklyCard():''}${camp&&!fday?fightCard():''}${camp&&!fday?cheatCard():''}${camp&&!fday?streakCard():''}${fday?'':nutCard()}
   ${isWeighDay&&!fday?'<div class="card hint">⚖️ It\'s a weigh-in day (Mon/Thu). Weigh in this morning, fasted, and log it.</div>':''}${maintWeighNag?'<div class="card hint" id="maintWeighNag">⚖️ Weigh-in reminder: your outline asks for '+weighTarget+' weigh-in'+(weighTarget===1?'':'s')+' this week ('+weekWeighs+' logged so far). Reminder only — it does not change your score.</div>':''}
@@ -424,12 +425,12 @@ const V = {
    ${yn('family','Quality time with family/friends? *')}
    <label>Notes (injuries, illness, soreness, energy, mood)</label><textarea id="f_notes" rows="3">${esc(e.notes)}</textarea>
    </div>` };
-  if (fdayD && !optional) { ['nutrition','training','evening'].forEach(k=>cards[k]=cards[k].replace(/ \*/g,' (optional)')); cards.morning = cards.morning.replace('Sleep last night (hours) *','Sleep last night (hours) (optional)').replace(/(<\/div>\s*)$/, '<div class="fd-inlog">' + FightDay.checkinHtml(d) + '</div>$1'); }
+  if (fdayD && !optional) { ['nutrition','training','evening'].forEach(k=>cards[k]=cards[k].replace(/ \*/g,' (optional)')); cards.morning = cards.morning.replace('Sleep last night (hours) *','Sleep last night (hours) (optional)'); }
   if(optional)Object.keys(cards).forEach(k=>cards[k]=cards[k].replace(/ \*/g,' (optional)').replace(/✓ Done/g,'Saved').replace(/— weigh-in day!.*?before eating\./g,''));
   if (V._sec && cards[V._sec]) return sectionView(V._sec, cards[V._sec], d, e);
-  if(optional)return optionalLogMenu(d,e,ex);
+  if(optional)return (typeof PostFight!=='undefined'?PostFight.card():'')+optionalLogMenu(d,e,ex);
   const info = Insights.sectionInfo(e), nDoneM = info.filter(x => x.done).length, all = nDoneM === info.length, dl = Early.daily(e, S.params);
-  return `${fdayD?FightDay.logBanner():''}${d===today()?day1Banner(true):''}<div class="card" id="menuTop"><div class="row" style="margin:0"><div style="flex:1;min-width:0"><p id="progress" style="margin:0;font-weight:700;font-size:1.1rem">${all?'✅ ':''}${nDoneM} of ${info.length} sections done</p>
+  return `${typeof PostFight!=='undefined'?PostFight.card():''}${fdayD?FightDay.logBanner():''}${d===today()?day1Banner(true):''}<div class="card" id="menuTop"><div class="row" style="margin:0"><div style="flex:1;min-width:0"><p id="progress" style="margin:0;font-weight:700;font-size:1.1rem">${all?'✅ ':''}${nDoneM} of ${info.length} sections done</p>
    <p class="muted" id="stillToLog" style="margin:4px 0 0">${left.length?'Still to log: '+left.join(', '):'All done for this day 🎉'}</p></div>
    ${dl&&!e.fightDay?`<div style="text-align:center;flex:none"><div class="muted" style="font-size:.75rem">${d===today()?'Today':'Day'}'s score</div><b id="topScore" style="font-size:2rem;line-height:1">${dl.score}</b></div>`:''}</div>
    <label for="f_date" style="margin-top:12px">Date</label><input id="f_date" type="date" value="${d}" max="${today()}"></div>
@@ -566,6 +567,8 @@ const V = {
   <p><b>Weight plan:</b> the app spreads the gap between your weight and target evenly so you reach target 5 days before weigh-in, losing about 1% of body weight a week (0.75% under 18). The last 5 days are your fight-week allowance, a % of target set by weigh-in timing, age, and cut experience (2–6%; 3% max without water-cut steps; 2% under 18). Status: 🟢 <b>On track</b> (on the plan line), 🟢 <b>In range</b> (a normal fight-week cut covers the rest), 🟠 <b>Tight</b> (talk to your coach this week), 🔴 <b>Unsafe</b> (can't be made safely; talk about a catchweight, a later date or a class up). Be honest with your weigh-ins: the plan only keeps you safe if it knows where you really are.</p>
   <p><b>🧑‍🏫 Choosing the division is the coach's job.</b> The coach is responsible for picking a division the fighter can make safely. The Coach Report flags a Tight or Unsafe plan so the coach can reconsider.</p>
   <p><b>Fight week:</b> in the last 7 days before weigh-in, the Score tab shows a card right under Today's training with just that day's steps, today's target weight and your status. The morning weigh-in in Log compares your weight to the day's target. Water-cut steps only show if you opted in (Setup → Edit profile); they're never shown to under-18s.</p>
+  <p><b>Fight day:</b> on the day of the fight the Score page looks different. It says "It's fight day!" You only log how you feel (wellness) and hydration. Training and food are skipped and won't count against you. The injury question is not asked on fight day.</p>
+  <p><b>After the fight:</b> the first time you open the app the day after the fight (or later), you are asked about injury, concussion, pain and illness from the fight. Any yes needs a short description. A yes on injury, concussion or pain pauses training until you tick <i>I am cleared to train again</i>. Feeling ill is recorded for you and your coach but does not pause training. This is not medical advice and does not replace your coach or a doctor.</p>
   ${fwHelp()}
   <p><b>Weekly review:</b> the Coach Report, weekly email and share text include an automatic "What went well / What was missed / Focus for next week" from your last 7 days (best and worst categories, missed sessions, 🚩 flags, weight verdict).</p>
   <p><b>Wellness & load:</b> poor wellness ratings get a 🚩 flag for your coach (1–2 for energy, mood, sleep quality, motivation and appetite; 4–5 for soreness and stress), and a drop below your normal is highlighted. Session load = RPE × minutes summed over all sessions (two-a-days add up). It's shown on the Score tab and Coach Report and doesn't change the score.</p>
@@ -619,14 +622,14 @@ function well3Summary() { const t = Scoring.dayNum(today()), wk = S.entries.filt
 function blankOr(ex, d) { const e = JSON.parse(JSON.stringify(ex || {date:d, v:2, nutrition:null, training:null, family:null, sleep:'', screen:'', weight:'', notes:''}));
   if (!(ex && !Array.isArray(ex.sessions) && ex.v !== 2) && !Array.isArray(e.sessions)) { e.sessions = Recovery.entryMode(S,d)==='camp' ? Profile.sessionsFor(S.profile && S.profile.schedule, d) || [] : []; e.v = 2; }
   if(!ex)e.context={mode:Recovery.entryMode(S,d),boutId:Recovery.phase(S.recovery,d).next?.id||Recovery.phase(S.recovery,d).past?.id||null};
-  if (FightDay.isFightDay(d) && Recovery.entryMode(S,d)==='camp') { e.fightDay = true; if (!ex) e.sessions = []; } else delete e.fightDay; // M1: fight day needs wellness + hydration + check-in only
+  if (FightDay.isFightDay(d) && Recovery.entryMode(S,d)==='camp') { e.fightDay = true; if (!ex) e.sessions = []; } else delete e.fightDay; // M1: fight day needs wellness + hydration only; injury check-in is after fight day
   if (e.sleepDevice == null) e.sleepDevice = devOf();
   if (d >= Scoring.WELL3_FROM && e.v >= 2) { if (e.injury == null) e.injury = 'none'; if (e.ill == null) e.ill = false; }
   return e; }
 // ---- Log menu: one tile per section; tapping opens that section full-screen, Done / back returns to the menu ----
 function tileSummary(x, e) { const has = k => x.items.some(i => k.test(i.key));
   if (e.fightDay && x.key !== 'morning' && x.done && !(x.key === 'nutrition' ? Scoring.nutritionDone(e) : x.key === 'training' ? (e.sessions || []).some(s => s.done != null) || (e.extra && e.extra.label) : e.screen !== '' && e.screen != null || e.family != null)) return 'Not needed on fight day';
-  if (e.fightDay && x.key === 'morning' && !x.done) return 'To log: ' + x.items.map(i => /^well-/.test(i.key) ? 'how you feel' : i.key === 'hydration' ? 'hydration' : 'fight-day check-in').filter((v, i, a) => a.indexOf(v) === i).join(' + ');
+  if (e.fightDay && x.key === 'morning' && !x.done) return 'To log: ' + x.items.map(i => /^well-/.test(i.key) ? 'how you feel' : i.key === 'hydration' ? 'hydration' : i.label).filter((v, i, a) => a.indexOf(v) === i).join(' + ');
   if (x.key === 'morning') { if (x.done) { const w = Insights.dayWellness(e); const hs = Insights.hydrationStatus(e.hydration); return [e.sleep + 'h sleep', hs ? '💧 ' + hs.label : '', +e.weight > 0 ? e.weight + ' lbs' : '', w != null ? 'feel ' + w.toFixed(1) + '/5' : ''].filter(Boolean).join(' · '); }
     return 'To log: ' + [has(/^sleep$/) ? 'sleep' : '', has(/^hydration$/) ? 'hydration' : '', has(/^well-/) ? 'how you feel' : ''].filter(Boolean).join(' + '); }
   if (x.key === 'nutrition') { const m = entryNutMode(e); return x.done ? nutText(e) : m === 'kcal' ? 'Enter calories eaten' : m === 'macros' ? 'Enter protein, carbs & fat' : 'Tap Yes or No'; }
@@ -949,7 +952,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => Promise.race([window.__frSplashDone || Promise.resolve(), new Promise(r => setTimeout(r, 12000))]).then(regSW));
 }
 if (!S.profile && S.fighter) S.profile = { name:S.fighter, coach:S.coach||'', targetWeight:S.targetWeight||'', startWeight:'' }; // migrate older installs
-RC.install(); SetupHub.install(); FightDay.install(); FighterPhoto.install(); Maint.install(); // M1 (fr-v61)
+RC.install(); SetupHub.install(); FightDay.install(); PostFight.install(); FighterPhoto.install(); Maint.install(); // M1 + post-fight hold (fr-v62)
 { const p0 = V.plan; V.plan = () => (Recovery.phase(S.recovery, today()).mode === 'camp' ? FightWeek.card(wpStatus(), wpProfile(), today()) : '') + p0(); }
 { const q = new URLSearchParams(location.search).get('tab'); show(['dash','log','plan','report','setup','help'].includes(q) ? q : 'dash'); }
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.tab) { V._date = null; V._sec = null; show(e.data.tab); } });
