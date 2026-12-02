@@ -1,0 +1,17 @@
+{
+  "name": "cornerready-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "build:site": "node scripts/build-staging-site.mjs",
+    "migrate:local": "wrangler d1 migrations apply cornerready-staging-db --local",
+    "seed:local": "wrangler d1 execute cornerready-staging-db --local --file seed/sample-fighters.sql",
+    "dev": "npm run build:site && wrangler dev",
+    "deploy:staging": "npm run build:site && wrangler deploy"
+  },
+  "devDependencies": {
+    "miniflare": "4.20260730.0",
+    "wrangler": "4.170.0"
+  }
+}
