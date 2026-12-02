@@ -1,6 +1,6 @@
 # CornerReady — project brief
 
-Updated 25 Nov 2026 (America/New_York), after M1 shipped. Live app: fr-v61 (merge `31094ec`, PR #4). Restore point: `savepoint-before-m1-2026-11-25` (fr-v60, `5950adf`).
+Updated 2 Dec 2026 (America/New_York), after the post-fight check-in shipped. Live app: fr-v62 (merge `6221881`, PR #5). Restore point: `savepoint-before-postfight-2026-12-02` (fr-v61, `31094ec`).
 
 ## 1. What it is
 
@@ -26,7 +26,8 @@ Open only the file that owns the work. `app.js` is the 160 KB core — targeted 
 - `reminders.js` / `build-ics.js` — ICS helpers; builds `cal/` for Pages.
 - `push.js` — Web Push client (completion flags only, never log data).
 - `coachreport.js` / `report.js` — weekly coach report HTML and share image.
-- `fightday.js` — fight-day score card, check-in, fanfare, fight checklist (from 7 days out), scheduled training on the log.
+- `fightday.js` — fight-day score card, fanfare, fight checklist (from 7 days out), scheduled training on the log.
+- `postfight.js` — first-open-after-fight-day injury/concussion/pain/illness check-in, and the post-fight hold that clears when the fighter ticks "I am cleared to train again".
 - `fightweek.js` — day-by-day fight-week plan (uses `weightplan.js`).
 - `photo.js` — fighter photo (resized data URL in `S.photo`), shown in Setup, fight day and coach report.
 - `setuphub.js` — Setup as area boxes; tapping a box shows that area's cards.
@@ -40,11 +41,11 @@ Open only the file that owns the work. `app.js` is the 160 KB core — targeted 
 
 ## 4. How to check
 
-App: `npm ci && npm test`. Smoke: `node /workspace/fr-tools/smoke.js <url> <outdir>` (outside the repo; needs puppeteer-core from `/workspace/fight-readiness-push/node_modules` and `/usr/bin/google-chrome`; scenarios camp, fight day, recovery, maintenance; prints `SMOKE OK`). Extend it rather than writing new scripts. `test-m1.js` covers the M1 items. Do not add new per-release screenshot scripts. Worker: `cd push-worker && npm test` (ephemeral test keys only; never send real pushes or change live subscriptions). Backend must-pass tests will be added with M2–M6.
+App: `npm ci && npm test`. Smoke: `node /workspace/fr-tools/smoke.js <url> <outdir>` (outside the repo; needs puppeteer-core from `/workspace/fight-readiness-push/node_modules` and `/usr/bin/google-chrome`; scenarios camp, fight day, recovery, maintenance; prints `SMOKE OK`). Extend it rather than writing new scripts. `test-m1.js` covers the M1 items; `test-postfight.js` covers the post-fight check-in and hold. Do not add new per-release screenshot scripts. Worker: `cd push-worker && npm test` (ephemeral test keys only; never send real pushes or change live subscriptions). Backend must-pass tests will be added with M2–M6.
 
 ## 5. How to deploy and roll back
 
-**App** (Pages serves `main`): bump `APP_VERSION` in `app.js` and `CACHE` in `sw.js` to the same marker (next: `fr-v62`). Before a live deploy, annotate tag `savepoint-before-<name>-YYYY-MM-DD` on the current production SHA and write a one-line restore note. Do not force-move tags or make new tarball archives unless Phill asks. Commit on a branch, `gh pr create --base main`, merge after checks. One live deploy per milestone. Roll back by reverting that merge PR (preferred). Resetting `main` and force-pushing needs Phill's explicit OK. If phones must refetch, bump `CACHE` higher. M1 savepoint: `savepoint-before-m1-2026-11-25` (fr-v60, `5950adf`); restore by reverting PR #4. Pre-CornerReady savepoint: `savepoint-before-cornerready-2026-11-18` (fr-v59, `50e888c`).
+**App** (Pages serves `main`): bump `APP_VERSION` in `app.js` and `CACHE` in `sw.js` to the same marker (next: `fr-v63`). Before a live deploy, annotate tag `savepoint-before-<name>-YYYY-MM-DD` on the current production SHA and write a one-line restore note. Do not force-move tags or make new tarball archives unless Phill asks. Commit on a branch, `gh pr create --base main`, merge after checks. One live deploy per milestone. Roll back by reverting that merge PR (preferred). Resetting `main` and force-pushing needs Phill's explicit OK. If phones must refetch, bump `CACHE` higher. Post-fight savepoint: `savepoint-before-postfight-2026-12-02` (fr-v61, `31094ec`); restore by reverting PR #5. M1 savepoint: `savepoint-before-m1-2026-11-25` (fr-v60, `5950adf`); restore by reverting PR #4. Pre-CornerReady savepoint: `savepoint-before-cornerready-2026-11-18` (fr-v59, `50e888c`).
 
 **Worker:** `cd push-worker && wrangler deploy` (or from `/workspace/fight-readiness-push`). Do not overwrite or print secrets. Confirm `GET https://fight-readiness-push.philljustice.workers.dev/` shows the expected `phasePolicy`. Roll back by deploying the previous source (fr-v60 is `ff2c9f3`; previous live was `6fcf973`). An app rollback does not roll back the worker, and vice versa.
 
@@ -53,7 +54,7 @@ App: `npm ci && npm test`. Smoke: `node /workspace/fr-tools/smoke.js <url> <outd
 ## 6. Rules that don't change
 
 - **Data and privacy.** Data stays on the phone until a phase-4 sync the fighter signs up for. Push sends flags only, never log contents. Fighters choose what a coach can see. No automatic coach messages without permission. Privacy policy before health data is stored on a server; outside security review before it goes live. Use a proven sign-in service; do not write password handling.
-- **Injury holds.** Persistent. Only Clinician or Commission clearance (with a date) clears a hold — never elapsed time or coach-only action. New bouts never bypass holds. Unanswered care questions never mean injury-free. Restrictions suppress physical nudges.
+- **Injury holds.** Persistent. Only Clinician or Commission clearance (with a date) clears a hold — never elapsed time or coach-only action — except a post-fight hold (injury, concussion or pain reported after the fight), which the fighter clears by ticking "I am cleared to train again". That tick does not clear clinician or commission holds. New bouts never bypass holds. Unanswered care questions never mean injury-free. Restrictions suppress physical nudges.
 - **Score (do not reopen).** Weights: Nutrition 25, Training 25, Sleep 15, Wellness 15, Screen 10, Family 10 (must sum to 100). Bands: 90+ Elite (gold); 75–89 Fight Ready (green) — keep that name; 60–74 Solid (blue); below 60 Off Pace (red). Par is 75. Hydration does not change the score. Maintenance uses a rolling process score; a rest day is neutral on Today's score. No score reward for weight loss, symptom improvement or extra sessions.
 - **Weigh-ins.** Camp stays Mon/Thu. Maintenance follows the outline setting.
 - **Brand and copy.** Name is CornerReady. Colours are exactly `#DEDEDE` and `#E1A42B`. Marketing uses "events" for competitions; in-app copy uses "fight". No "free for fighters" wording; no study counts; no invented claims or stats.
@@ -71,15 +72,16 @@ Settled — do not reopen:
 - 2026-11: Auto-renew is off for the old getready@fightreadyapp.com mailbox (trial ends 17 Nov 2027).
 - 2026-11-24: Backend hosting is Cloudflare; the website and mailbox stay on Hostinger.
 - 2026-11-24: M1 (phase 3 releases 3 and 4, plus Phill's added fight-day, Setup, log-list and Maintenance items) is approved to start 25 Nov 2026 after 5:30 PM (America/New_York). Do not start the build before then.
-- 2026-11-25: M1 shipped as fr-v61. Fight-day check-in answers do not create care holds automatically (an auto hold would turn fight day into a recovery day); a yes asks for details and tells the fighter to tell the coach and event doctor. Won/lost question also offers Draw / no contest (confirm with Phill). Fight day counts as complete with wellness, hydration and the check-in; fight days are left out of nutrition/training/streak/momentum maths.
+- 2026-11-25: M1 shipped as fr-v61. Won/lost question also offers Draw / no contest (Phill confirmed keep it). Fight days are left out of nutrition/training/streak/momentum maths. (The fight-day check-in and hold behaviour was replaced on 2 Dec 2026 — see that entry.)
+- 2026-12-02: Post-fight check-in shipped as fr-v62 (Phill approved live at 3:02 PM America/New_York; merge `6221881`, PR #5). The injury, concussion, pain and illness questions are asked on the first open after fight day, not on fight day. Any yes needs a short description. A yes on injury, concussion or pain starts a recovery hold; the fighter ticks "I am cleared to train again" to clear that post-fight hold only (clinician/commission holds are unchanged). Illness is recorded for the coach but does not pause training. The check-in appears in the camp coach report and in help text. Fight day counts as complete with wellness and hydration only. The push worker was not changed.
 
 Still open (see the milestone review list): sign-in provider; paid tiers and pricing (billing deferred until the pilot shows gyms will pay).
 
 ## 8. Current milestone
 
-M1 is live (fr-v61, 25 Nov 2026). Waiting on Phill's phone review and answers to the open questions (Draw / no contest option; fresh Maintenance users under 14 days see the score relock until the baseline is built; fight-day check-in is not in the camp-mode coach report HTML, only in "More detail" and the recovery text). For-M2 list and review list: `/workspace/corner-phase4/milestones-for-review.md`. Plan: `/workspace/corner-phase4/plan.md`.
+fr-v62 is live (2 Dec 2026). The post-fight check-in, camp coach report section, and help text are in this release. Next app version is fr-v63. Draw / no contest stays; a fresh Maintenance start under 14 days may still see the score locked until the baseline is built (Phill said that is OK). M2 (server + sign-in on a test site) has not started; do not start it until Phill says yes. For-M2 list and review list: `/workspace/corner-phase4/milestones-for-review.md`. Plan: `/workspace/corner-phase4/plan.md`.
 
-After M1: M2 server + sign-in on a test site (Cloudflare backend; website and mailbox stay on Hostinger); M3 fighter sync + pilot; M4 read-only coach dashboard; M5 coach-assigned schedules; M6 alerts, auto reports, tiers and security review.
+After this: M2 server + sign-in on a test site (Cloudflare backend; website and mailbox stay on Hostinger); M3 fighter sync + pilot; M4 read-only coach dashboard; M5 coach-assigned schedules; M6 alerts, auto reports, tiers and security review.
 
 ## 9. Secrets (names only — never print or commit values)
 
