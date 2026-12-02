@@ -2,7 +2,8 @@
   "name": "fightready-release-checks",
   "private": true,
   "scripts": {
-    "test": "for f in test-*.js; do node \"$f\" || exit 1; done"
+    "test": "for f in test-*.js; do node \"$f\" || exit 1; done && npm run test:server",
+    "test:server": "cd server && (test -d node_modules || npm ci --no-audit --no-fund) && npm test"
   },
   "devDependencies": {
     "linkedom": "0.18.12"

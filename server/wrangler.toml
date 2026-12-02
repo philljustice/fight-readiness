@@ -1,0 +1,24 @@
+# CornerReady STAGING API + staging copy of the front end. Separate from the live app
+# (GitHub Pages), from cornerready.com (Hostinger) and from the push worker.
+# This file deliberately has no production config. Production gets its own Worker and D1
+# database later, with ALLOW_TEST_IDENTITY absent and a real AUTH_PROVIDER.
+name = "cornerready-staging-api"
+main = "src/index.js"
+compatibility_date = "2026-08-01"
+workers_dev = true
+
+[vars]
+ENVIRONMENT = "staging"
+AUTH_PROVIDER = "test-stub"      # TEST-ONLY identity stub; replaced in the sign-in phase
+ALLOW_TEST_IDENTITY = "true"     # staging only; holds fake sample fighters only
+ALLOWED_ORIGINS = "http://localhost:8787"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cornerready-staging-db"
+database_id = "REPLACE_AFTER_wrangler_d1_create"   # fill in from `wrangler d1 create cornerready-staging-db`
+migrations_dir = "migrations"
+
+[assets]
+directory = "./staging-site"     # built by `npm run build:site` (gitignored, rebuildable)
+binding = "ASSETS"
