@@ -14,13 +14,12 @@
   const ok15 = v => num(v) && +v >= 1 && +v <= 5;
   const well3Missing = e => !e || !(e.v >= 2) || String(e.date || '') < S.WELL3_FROM ? [] : WELL3.filter(([k]) => k === 'sleepq' ? !S.usesWatch(e.sleepDevice) && !ok15(e.sleepq) : !ok15(e[k])).map(([k, l]) => [k, l.split(' / ')[0].toLowerCase()]);
   // What's still missing for a complete day. v2 (current) entries need wellness + every scheduled session answered (with RPE + minutes if done).
-  // Fight day (e.fightDay, set by the app on the camp fight date): only wellness + hydration + the injury/pain/illness check-in are required.
+  // Fight day (e.fightDay, set by the app on the camp fight date): only wellness + hydration are required. The injury/pain/illness check-in is asked after fight day (see postfight.js).
   const FD_Q = [['injury','Any injury?'],['pain','Any pain?'],['ill','Feeling ill?']];
   const fightCheckMissing = e => { const c = (e && e.fightCheck) || {}; return FD_Q.some(([k]) => typeof c[k] !== 'boolean' || (c[k] === true && String(c[k + 'Note'] || '').trim().length < 3)); };
   function missingFightDay(e) { const m = [];
     if (S.wellnessScore(e) == null) m.push('wellness (energy, soreness, mood, stress)'); else if (well3Missing(e).length) m.push('wellness (' + well3Missing(e).map(x => x[1]).join(', ') + ')');
     if (!S.hydrationOK(e)) m.push('hydration (first pee colour)');
-    if (fightCheckMissing(e)) m.push('fight-day check-in (injury, pain, illness)');
     return m; }
   function missing(e) { if (e && e.fightDay) return missingFightDay(e); const m = [];
     if (!S.nutritionDone(e)) m.push('nutrition');
@@ -45,7 +44,6 @@
     if (e && e.fightDay) { WELL.forEach(([k, l]) => { if (!(num(e[k]) && +e[k] >= 1)) c.push({ key:'well-' + k, label:`How you feel: rate ${l.split(' / ')[0].toLowerCase()} (1–5)` }); });
       well3Missing(e).forEach(([k, l]) => c.push({ key:'well-' + k, label:`How you feel: rate ${l} (1–5)` }));
       if (!S.hydrationOK(e)) c.push({ key:'hydration', label:'Hydration: tap the colour of your first pee this morning' });
-      if (fightCheckMissing(e)) c.push({ key:'fightcheck', label:'Fight-day check-in: answer injury, pain and illness (a yes needs details)' });
       return c; }
     if (!S.nutritionDone(e)) { const m = S.nutMode(e); c.push({ key:'nutrition', label: m === 'kcal' ? 'Nutrition: enter calories eaten today' : m === 'macros' ? 'Nutrition: enter protein, carbs and fat (g)' : 'Nutrition plan: tap Yes or No' }); }
     if (!e || (v2 ? !Array.isArray(e.sessions) : e.training == null)) c.push({ key:'training', label:'Training: tap Yes or No' });

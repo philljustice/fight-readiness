@@ -44,7 +44,8 @@ assert.ok(rows[2].endsWith(',N,6,Dehydrated') || rows[2].endsWith(',Y,6,Dehydrat
 // wiring
 const app = fs.readFileSync(__dirname+'/app.js','utf8'), rep = fs.readFileSync(__dirname+'/report.js','utf8'), sw = fs.readFileSync(__dirname+'/sw.js','utf8');
 assert.ok(app.includes('hydPicker(e)') && app.includes('hydrationCard()') && app.includes('hydration: { days:') && app.includes('hydrationFlags'));
-assert.ok(rep.includes('d.hydration')); assert.ok(sw.includes("'fr-v61'"));
+const ver=(app.match(/const APP_VERSION='([^']+)'/)||[])[1], cache=(sw.match(/const CACHE='([^']+)'/)||[])[1];
+assert.ok(rep.includes('d.hydration')); assert.ok(ver&&ver===cache,'service worker CACHE must match APP_VERSION');
 assert.ok(!/<button[^>]*class="[^"]*"[^>]*data-hyd[^>]*>[^<]+</.test(app.match(/function hydPicker[\s\S]*?\n function|function hydPicker[\s\S]{0,900}/)[0]), 'swatches carry no visible text');
 console.log('All hydration tests passed');
 // v52: Help wellness wording matches v39/v40 scales

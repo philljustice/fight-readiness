@@ -1,6 +1,4 @@
-/* M1 (fr-v61): fight day. Detection, fight checklist (from a week out), injury/pain/illness check-in,
-   first-open fanfare, and the fight-day score card. Data: S.fightPrep[fightDate] = {items:[{label,done}], fanfare}
-   and entry.fightCheck = {injury,pain,ill, injuryNote,painNote,illNote}. Uses app.js globals (S, save, upsert, blankOr, heroCard, earlyCard, todayTraining). */
+/* M1 (fr-v61) + post-fight hold: fight day score card, checklist, fanfare. The injury/pain/illness check-in is asked on the first open after fight day (see postfight.js), stored as entry.fightCheck on the fight date. Data: S.fightPrep[fightDate] = {items:[{label,done}], fanfare}. Uses app.js globals (S, save, upsert, blankOr, heroCard, earlyCard, todayTraining). */
 const FightDay = (() => {
   const e = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const DEFAULT_ITEMS = ['Required medicals done', 'Valid membership / licence', 'Target weight on track', 'Travel arrangements sorted'];
@@ -33,7 +31,7 @@ const FightDay = (() => {
     const rows = Insights.FD_Q.map(([k, q]) => `<div class="fd-q"><p style="margin:10px 0 6px"><b>${q}</b></p><div class="ynx" data-fdq="${k}"><button type="button" class="n ${c[k] === false ? 'on' : ''}" data-val="0">No</button><button type="button" class="y ${c[k] === true ? 'on' : ''}" data-val="1">Yes</button></div>
       ${c[k] === true ? `<label for="fdn_${k}">Describe it * <span class="muted">(where, how bad, since when)</span></label><textarea id="fdn_${k}" data-fdnote="${k}" rows="2" maxlength="400" placeholder="Required when you answer Yes">${e(c[k + 'Note'] || '')}</textarea>` : ''}</div>`).join('');
     const anyYes = Insights.FD_Q.some(([k]) => c[k] === true);
-    return `<div id="fdCheck" data-fdbox="${d}"><h3 style="margin:0">🩺 Fight-day check-in</h3><p class="muted" style="margin:4px 0 0">Required today. Any yes needs a short description.</p>${rows}
+    return `<div id="fdCheck" data-fdbox="${d}"><h3 style="margin:0">🩺 Fight-day check-in</h3><p class="muted" style="margin:4px 0 0">Any yes needs a short description.</p>${rows}
      ${anyYes ? '<p class="hint warn" style="margin:10px 0 0">Tell your coach and the event doctor before you compete. This app can\'t clear you to fight.</p>' : ''}
      <p class="muted" id="fdCheckStatus" style="margin:8px 0 0">${missing ? 'Still to answer.' : '✓ Check-in done.'}</p></div>`; }
   const checkinCard = (d = today()) => `<div class="card fd-checkin">${checkinHtml(d)}</div>`;
@@ -45,7 +43,8 @@ const FightDay = (() => {
     if (rerender) document.querySelectorAll('[data-fdbox]').forEach(el => { el.outerHTML = checkinHtml(x.date); });
     else { const st = document.getElementById('fdCheckStatus'); if (st) st.textContent = Insights.fightCheckMissing(x) ? 'Still to answer.' : '✓ Check-in done.'; }
     try { if (typeof refreshProgress === 'function' && (document.getElementById('progress') || document.getElementById('ok_morning'))) refreshProgress(x); } catch (err) {}
-    try { if (x.date === today() && typeof scheduleStatus === 'function') scheduleStatus(); } catch (err) {} }
+    try { if (x.date === today() && typeof scheduleStatus === 'function') scheduleStatus(); } catch (err) {}
+    try { if (typeof PostFight !== 'undefined') PostFight.afterWrite(x); } catch (err) {} }
   // ---- Score card + log banner ----
   function hero(r) { const f = fightDate(), name = (S.profile || {}).name || '', photo = typeof FighterPhoto !== 'undefined' ? FighterPhoto.img('fd-photo') : '';
     const left = Insights.missing(Object.assign({ fightDay:true }, entryFor(today()) || {}, { fightDay:true }));
@@ -53,9 +52,9 @@ const FightDay = (() => {
       verdict: r.scorable ? r.verdict.split(' — ').slice(1).join(' — ') : 'No scored days in the last 3 weeks yet.', extra: '',
       foot: `Base ${r.base.toFixed(1)} + consistency ${r.bonus} • ${r.daysLogged} days logged • ${e(r.dataQuality.split(' — ')[0])} data` });
     const banner = `<div class="fd-banner" id="fightDayBanner" role="status">${photo}<div class="fd-text"><div class="fd-eyebrow">🥊 FIGHT DAY · ${e(f)}</div><div class="fd-title">It's fight day!</div>${name ? `<div class="fd-name">${e(name)}</div>` : ''}</div></div>
-     <p class="fd-note" id="fightDayNote">${left.length ? 'Today you only log wellness, hydration and the fight-day check-in. Still needed: ' + e(left.map(x => x.replace(/ \(.*\)$/, '')).join(', ')) + '. <a href="#" data-goto="log">Log now →</a>' : '✓ Today\'s fight-day log is done. Trust your camp.'}</p>`;
+     <p class="fd-note" id="fightDayNote">${left.length ? 'Today you only log wellness and hydration. Still needed: ' + e(left.map(x => x.replace(/ \(.*\)$/, '')).join(', ')) + '. <a href="#" data-goto="log">Log now →</a>' : '✓ Today\'s fight-day log is done. Trust your camp.'}</p>`;
     return core.replace('class="card hero ', 'class="card hero fightday ').replace('<div class="hero-title">CORNERREADY SCORE</div>', banner + '<div class="hero-title">CORNERREADY SCORE</div>'); }
-  const logBanner = () => `<div class="card hint fd-logbanner" id="fdLogBanner">🥊 <b>It's fight day!</b> Only the morning wellness, hydration and the fight-day check-in are needed today. Training and food are skipped and won't count against you.</div>`;
+  const logBanner = () => `<div class="card hint fd-logbanner" id="fdLogBanner">🥊 <b>It's fight day!</b> Only the morning wellness and hydration are needed today. Training and food are skipped and won't count against you. The injury question is asked the next time you open the app after fight day.</div>`;
   // Training log: the day's scheduled training, so the fighter can confirm it without checking the Schedule tab.
   function schedBox(d) { if (isFightDay(d)) return '<div class="hint fd-sched" id="schedToday">🥊 <b>Fight day:</b> no scheduled training today. Nothing to log here.</div>';
     let t; try { t = todayTraining(d); } catch (err) { return ''; }
@@ -66,7 +65,7 @@ const FightDay = (() => {
     const f = fightDate(), p = prep(f, true); if (p.fanfare) return; p.fanfare = today(); save();
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const o = document.createElement('section'); o.id = 'fightDayFanfare'; o.className = 'fight-celebration fd-fanfare'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', "It's fight day");
-    o.innerHTML = `<div class="fight-celebration-inner ${reduced ? 'still' : ''}"><div class="fight-rays"></div><div class="fight-ring"><img class="fight-f" src="brand/splash/c.webp" alt=""><img class="fight-r" src="brand/splash/r.webp" alt=""><img class="fight-crown" src="brand/splash/crown.webp" alt="CornerReady crown"></div><h1>It's fight day!</h1><p>${e((S.profile || {}).name || '')}</p><p>The work is done. Log how you feel and your hydration, answer the fight-day check-in, and trust your corner.</p><button class="btn" id="fdFanfareGo">Let's go</button></div>`;
+    o.innerHTML = `<div class="fight-celebration-inner ${reduced ? 'still' : ''}"><div class="fight-rays"></div><div class="fight-ring"><img class="fight-f" src="brand/splash/c.webp" alt=""><img class="fight-r" src="brand/splash/r.webp" alt=""><img class="fight-crown" src="brand/splash/crown.webp" alt="CornerReady crown"></div><h1>It's fight day!</h1><p>${e((S.profile || {}).name || '')}</p><p>The work is done. Log how you feel and your hydration, and trust your corner.</p><button class="btn" id="fdFanfareGo">Let's go</button></div>`;
     const bg = Array.from(document.querySelectorAll('body > header,#view,#tabs')).map(x => [x, x.inert]); bg.forEach(([x]) => { x.inert = true; }); document.body.append(o);
     let tm = null; const close = () => { clearTimeout(tm); o.remove(); bg.forEach(([x, v]) => { x.inert = v; }); };
     const b = o.querySelector('button'); b.onclick = close; try { b.focus({ preventScroll:true }); } catch (err) {} o.onkeydown = ev => { if (ev.key === 'Escape') close(); };
@@ -86,7 +85,7 @@ const FightDay = (() => {
     document.addEventListener('input', ev => { const t = ev.target; if (t.dataset && t.dataset.fdnote) { const d = (t.closest('[data-fdbox]') || {}).dataset?.fdbox || today(); afterWrite(writeCheck(d, { [t.dataset.fdnote + 'Note']: t.value }), false); } }); }
   // Coach-facing lines for the most recent fight-day check-in in the last 14 days.
   function checkLines() { const t = dn(today()), x = S.entries.filter(y => y.fightCheck && t - dn(y.date) <= 14 && t >= dn(y.date)).sort((p, q) => p.date < q.date ? 1 : -1)[0]; if (!x) return [];
-    const c = x.fightCheck; return Insights.FD_Q.map(([k, q]) => q.replace('?', '') + ': ' + (c[k] === true ? 'YES — ' + String(c[k + 'Note'] || '').trim() : c[k] === false ? 'no' : 'not answered')).map(l => 'Fight-day check-in (' + x.date + ') · ' + l); }
+    const c = x.fightCheck; return Insights.FD_Q.map(([k, q]) => q.replace('?', '') + ': ' + (c[k] === true ? 'YES — ' + String(c[k + 'Note'] || '').trim() : c[k] === false ? 'no' : 'not answered')).map(l => 'Post-fight check-in (' + x.date + ') · ' + l); }
   const checkReportCard = () => { const L = checkLines(); return L.length ? `<div class="card" id="fdCheckReport"><h3>🩺 Fight-day check-in</h3>${L.map(l => `<p>${e(l.replace(/^Fight-day check-in /, ''))}</p>`).join('')}</div>` : ''; };
   return { checkLines, checkReportCard, DEFAULT_ITEMS, fightDate, isFightDay, daysOut, items, allDone, showChecklist, checklistCard, setupCard, checkinHtml, checkinCard, hero, logBanner, schedBox, maybeFanfare, install };
 })();
