@@ -30,3 +30,7 @@ INSERT INTO weigh_ins (fighter_id, date, weight, hydration, updated_at) VALUES
 
 INSERT INTO bouts (fighter_id, id, fight_date, status, recovery_days, camp_start, updated_at) VALUES
  ('sample-fighter-a', 'sample-bout-1', '2027-01-16', 'scheduled', 7, '2026-11-21', '2026-12-02T00:00:00Z');
+
+-- Sample Coach One accepted Fighter A's invite (code is not usable: hash of nothing real).
+INSERT INTO coach_invites (id, fighter_id, code_hash, expires_at, accepted_by, accepted_at) VALUES
+ ('inv-sample-a-1', 'sample-fighter-a', 'sample-not-a-real-hash', '2026-12-09T00:00:00Z', 'sample-coach-1', '2026-12-02T00:00:00Z');
