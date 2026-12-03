@@ -11,6 +11,7 @@
     "deploy:staging": "npm run build:site && wrangler deploy"
   },
   "devDependencies": {
+    "linkedom": "0.18.12",
     "miniflare": "4.20260730.0",
     "wrangler": "4.170.0"
   }
