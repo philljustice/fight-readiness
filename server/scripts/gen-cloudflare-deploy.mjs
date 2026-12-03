@@ -17,6 +17,11 @@ for (const p of walk(root)) {
   files[hash] = { b64, type: ({'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml','.json':'application/json','.webmanifest':'application/manifest+json','.ics':'text/calendar','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf'})[extname(p)] || 'application/octet-stream' };
 }
 const code = readFileSync('/tmp/crdeploy/out/index.js', 'utf8');
+// Plain-text vars come straight from wrangler.toml [vars], so the deploy matches the repo config.
+const toml = readFileSync('/workspace/fight-readiness-app/server/wrangler.toml', 'utf8');
+const varsBlock = (/\[vars\]([\s\S]*?)\n\[/.exec(toml) || [])[1] || '';
+const vars = [...varsBlock.matchAll(/^([A-Z_]+)\s*=\s*"([^"]*)"/gm)].map(([, name, text]) => ({ type: 'plain_text', name, text }));
+if (!vars.find(v => v.name === 'ENVIRONMENT' && v.text === 'staging')) throw new Error('wrangler.toml vars missing ENVIRONMENT=staging');
 const script = `async () => {
   const manifest = ${JSON.stringify(manifest)};
   const files = ${JSON.stringify(files)};
@@ -36,10 +41,7 @@ const script = `async () => {
     bindings: [
       { type: 'd1', name: 'DB', id: 'e419e80a-7a6a-4783-8937-1bd7208799b5' },
       { type: 'assets', name: 'ASSETS' },
-      { type: 'plain_text', name: 'ENVIRONMENT', text: 'staging' },
-      { type: 'plain_text', name: 'AUTH_PROVIDER', text: 'test-stub' },
-      { type: 'plain_text', name: 'ALLOW_TEST_IDENTITY', text: 'true' },
-      { type: 'plain_text', name: 'ALLOWED_ORIGINS', text: 'http://localhost:8787' } ] };
+      ...${JSON.stringify(vars)} ] };
   const form = new FormData();
   form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
   form.append('index.js', new Blob([code], { type: 'application/javascript+module' }), 'index.js');
