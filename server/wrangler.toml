@@ -16,7 +16,7 @@ ALLOWED_ORIGINS = "http://localhost:8787"
 [[d1_databases]]
 binding = "DB"
 database_name = "cornerready-staging-db"
-database_id = "REPLACE_AFTER_wrangler_d1_create"   # fill in from `wrangler d1 create cornerready-staging-db`
+database_id = "e419e80a-7a6a-4783-8937-1bd7208799b5"
 migrations_dir = "migrations"
 
 [assets]
