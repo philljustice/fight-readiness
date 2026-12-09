@@ -13,8 +13,8 @@ ALLOW_TEST_IDENTITY = "true"     # TEST-ONLY X-CR-Test-User stub for SAMPLE user
 ALLOWED_ORIGINS = "http://localhost:8787"
 # Clerk sign-in (default auth path). Public values only; no Clerk secret key is needed.
 # Empty = "sign-in not configured yet" (every Bearer token is refused).
-CLERK_PUBLISHABLE_KEY = ""       # pk_test_... from Clerk dashboard > API keys
-CLERK_ISSUER = ""                # Frontend API URL, e.g. https://<name>.clerk.accounts.dev
+CLERK_PUBLISHABLE_KEY = "pk_test_Y29uY3JldGUtZGVlci05MDEwLmNsZXJrLmFjY291bnRzLmRldiQ"
+CLERK_ISSUER = "https://concrete-deer-9010.clerk.accounts.dev"
 CLERK_AUTHORIZED_PARTIES = "https://cornerready-staging-api.philljustice.workers.dev"
 
 [[d1_databases]]
