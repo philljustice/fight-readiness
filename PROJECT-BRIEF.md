@@ -1,6 +1,6 @@
 # CornerReady — project brief
 
-Updated 2 Dec 2026 (America/New_York), after the post-fight check-in shipped. Live app: fr-v62 (merge `6221881`, PR #5). Restore point: `savepoint-before-postfight-2026-12-02` (fr-v61, `31094ec`).
+Updated 23 Dec 2026 (America/New_York). Live app: fr-v62 (merge `6221881`, PR #5). Restore point: `savepoint-before-postfight-2026-12-02` (fr-v61, `31094ec`).
 
 ## 1. What it is
 
@@ -90,11 +90,11 @@ Settled — do not reopen:
 
 - 2026-12-02: Sign-in provider is Clerk (free Hobby tier), email code + Google; no Apple sign-in (needs a $99/yr developer account).
 
-Still open (see the milestone review list): privacy policy to-decide items (retention, legal entity, data region, minimum age); paid tiers and pricing (billing deferred until the pilot shows gyms will pay).
+Privacy: the draft policy on m2-server (server/PRIVACY-POLICY-DRAFT.md) was updated with Phill's initial answers. Remaining privacy decisions are deferred until client use. Still open (see the milestone review list): paid tiers and pricing (billing deferred until the pilot shows gyms will pay).
 
 ## 8. Current milestone
 
-fr-v62 is live (2 Dec 2026). The post-fight check-in, camp coach report section, and help text are in this release. Next app version is fr-v63. Draw / no contest stays; a fresh Maintenance start under 14 days may still see the score locked until the baseline is built (Phill said that is OK). M2 step 1 (server database, data model and staging setup) was approved by Phill on 2 Dec 2026 and built on branch `m2-server`. It is not merged to `main`; the staging copy is deployed (see section 2). M2 step 2 (Clerk sign-in, fighter accounts, coach invites and consent UI, privacy policy draft) was approved by Phill on 2 Dec 2026 at 9:25 PM, built on `m2-server` and deployed to staging in the "not configured" state. Clerk app created by Phill and wired into staging on 9 Dec 2026. Open: the widget shows a Password field because the Clerk app has password = required, so Phill should check the password setting in the Clerk dashboard. For M3: the live `sw.js` caches every GET, so it must skip `/v1/*` and cross-origin requests before the live app talks to the API (the staging copy is already patched). For-M2 list and review list: `/workspace/corner-phase4/milestones-for-review.md`. Plan: `/workspace/corner-phase4/plan.md`.
+fr-v62 is live (2 Dec 2026). The post-fight check-in, camp coach report section, and help text are in this release. Next app version is fr-v63. Draw / no contest stays; a fresh Maintenance start under 14 days may still see the score locked until the baseline is built (Phill said that is OK). M2 step 1 (server database, data model and staging setup) was approved by Phill on 2 Dec 2026 and built on branch `m2-server`. It is not merged to `main`; the staging copy is deployed (see section 2). M2 step 2 (Clerk sign-in, fighter accounts, coach invites and consent UI, privacy policy draft) was approved by Phill on 2 Dec 2026 at 9:25 PM, built on `m2-server` and deployed to staging in the "not configured" state. Clerk app created by Phill and wired into staging on 9 Dec 2026. Clerk passwords are turned off; sign-in uses email codes and Google only. The privacy policy draft was updated with Phill's initial answers, and remaining privacy decisions are deferred until client use. M3 stays on hold until M2 has been tested. For M3: the live `sw.js` caches every GET, so it must skip `/v1/*` and cross-origin requests before the live app talks to the API (the staging copy is already patched). For-M2 list and review list: `/workspace/corner-phase4/milestones-for-review.md`. Plan: `/workspace/corner-phase4/plan.md`.
 
 After this: M2 server + sign-in on a test site (Cloudflare backend; website and mailbox stay on Hostinger); M3 fighter sync + pilot; M4 read-only coach dashboard; M5 coach-assigned schedules; M6 alerts, auto reports, tiers and security review.
 
