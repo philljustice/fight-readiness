@@ -6,7 +6,7 @@ Last updated: [TO DECIDE: date it takes effect]
 
 ## Who we are
 
-CornerReady is a training-readiness app for fighters. It is run by [TO DECIDE: legal name of the person or business, and its address]. You can contact us about privacy at **getready@cornerready.com**.
+CornerReady is a training-readiness app for fighters. It is run by [TO DECIDE: Morelia Holdings Ltd. or Phillip Justice], 3261 Old George Street, Osgoode, Ontario, K0A 2W0. You can contact us about privacy at **getready@cornerready.com**.
 
 ## The short version
 
@@ -40,7 +40,7 @@ Much of this is health information. Please treat it with care, and only log what
 - To share what you choose with the coach you choose.
 - To keep the service secure and find problems.
 
-We don't use your data to make medical decisions. CornerReady is not a medical device. [TO DECIDE: whether to use de-identified data to improve the app. If yes, say so here and how you can opt out.]
+We don't use your data to make medical decisions. CornerReady is not a medical device. We may use de-identified data, meaning data that no longer identifies you, to improve the app. You can opt out of this use by emailing getready@cornerready.com.
 
 ## Who can see it
 
@@ -49,22 +49,23 @@ We don't use your data to make medical decisions. CornerReady is not a medical d
 - **Service providers who run CornerReady for us**, only so the app can work:
   - Cloudflare hosts the app and stores the synced data.
   - Clerk provides sign-in.
-  - [TO DECIDE: any others, such as an email provider.]
-  - [TO DECIDE: where the data is stored (country or region) and what that means for you.]
+  - Email services used for messages we send, including Gmail and the Hostinger mailbox for getready@cornerready.com. Fighters who share information with a coach by email do so through their own email account.
+  - Synced data is stored in Cloudflare's database. [TO DECIDE: the country or region where that database stores it. The staging database has no recorded region restriction.]
 - **When the law requires it**, for example a valid court order. [TO DECIDE: wording after legal review.]
 
 Gym owners and other coaches on the same team can't see your data unless you share it with them yourself.
 
 ## How long we keep it
 
-[TO DECIDE: how long synced data is kept while your account is active, and how long after you stop using the app.]
-[TO DECIDE: how long access records and backups are kept.]
+Synced data is kept for as long as your account is in use. If an account is unused for one year, we will warn you before closing it and deleting its synced data. [TO DECIDE: how and when those warnings are sent.]
+
+Access records are kept for one year.
 
 ## Deleting your data
 
 - You can delete the server copy of your data from the Account screen. This removes your synced logs, profile, weigh-ins, plans, holds and check-ins, and ends all coach sharing straight away. Data on your phone stays there until you erase it in the app.
 - To also delete your sign-in account, use the account menu, or email getready@cornerready.com.
-- [TO DECIDE: how long deleted data may remain in backups before it is gone.]
+- Deleted data may remain in backups for up to 7 days before it is gone. That matches the 7-day point-in-time recovery on Cloudflare's free plan.
 - You can also email us to get a copy of your data or to correct it.
 
 ## Security
@@ -73,7 +74,7 @@ We use a well-known sign-in provider rather than handling passwords ourselves. E
 
 ## Children
 
-[TO DECIDE: minimum age, and whether a parent or guardian must agree for younger athletes.]
+You must be at least 13 to use CornerReady. If you are under 18, a parent or guardian should be involved in your use of the app, and a parent or guardian must consent before you use a weight cut. [TO DECIDE: how parental involvement and consent for weight cuts are recorded.]
 
 ## Changes
 
